@@ -1,8 +1,10 @@
-#include "niyu/lexer/token_type.hpp"
+#include "niyu/lexer/token.hpp"
 
 #include <array>
 #include <cstddef>
 #include <string>
+#include <optional>
+#include <string_view>
 
 namespace niyu {
     namespace {
@@ -96,9 +98,41 @@ namespace niyu {
         
 
         //  ---------------------------         Token   Type            ---------------------------------------------
-        const TokenType* info_for(TokenType t) {
-            
+        const TokenInfo* info_for(TokenType t) noexcept{
+            const auto index=static_cast<std::size_t>(t);
+
+            // Ensure index is within bound of array
+            return index < kTokenCount ? &kTokenInfo[index] : nullptr;
+        }
+    }
+    
+    // Return human-readable name of token type
+    const char* to_string(TokenType type) noexcept {
+        const TokenInfo* info=info_for(type);
+        return info ? info->name : "Unknown";
+    }
+
+    // Fixed textual representation of token type
+    std::string_view token_text(TokenType type) noexcept {
+        const TokenInfo* info = info_for(type);
+        return info ? std::string_view(info->text) : std::string_view();
+    }
+
+    // Search for reserved keyword and return it's corresponding type
+    std::optional<TokenType> keyword_lookup(std::string_view text) noexcept {
+        // Range containing keyword token type
+        const auto first = static_cast<std::size_t>(TokenType::KwLet);
+        const auto last = static_cast<std::size_t>(TokenType::KwVoid);
+
+        for (std::size_t i=first; i<=last;i++) {
+            if (text==kTokenInfo[i].text) return static_cast<TokenType>(i);
         }
 
+        // No match found
+        return std::nullopt;
+    }
+
+    std::string Token::to_string() const {
+        return std::string(niyu::to_string(type)) + "('" + lexeme + "') @" +std::to_string(location.line) + ":" + std::to_string(location.column);
     }
 }
