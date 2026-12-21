@@ -155,7 +155,7 @@ namespace niyu {
                 }
 
                 // Report error if not closed
-                if (! closed) return error_token("Undetermined block comment");
+                if (! closed) return error_token("Unterminated block comment");
             }
             
             // Stop skipping when non-whitespace or non-comment char appear
@@ -288,7 +288,7 @@ namespace niyu {
     
         // Detect invalid alphabetic suffix to number literals
         if(can_begin_identifier(peek())) {
-            while (can_begin_identifier(peek())) advance();
+            while (can_continue_identifier(peek())) advance();
 
             return error_token("Invalid suffix on number literal");
         }
