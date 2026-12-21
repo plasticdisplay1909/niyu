@@ -3,18 +3,21 @@
 #include <memory>
 #include <vector>
 
-#include "niyu/ast/ast.hpp"
+#include "niyu/ast/program.hpp"
 #include "niyu/parser/parser_error.hpp"
 
 namespace niyu {
+    // Store result of parsing of source program
+    struct ParserResult {
+        // AST containing successfully parsed decleration
+        std::unique_ptr<ast::Program> program;
 
-// The program is always populated; after errors it holds only the
-// declarations that were parsed successfully.
-struct ParserResult {
-    std::unique_ptr<ast::Program> program;
-    std::vector<ParserError> errors;
+        // Collect all error during parsing
+        std::vector<ParserError> errors;
 
-    [[nodiscard]] bool ok() const noexcept { return errors.empty(); }
-};
-
-}  // namespace niyu
+        // Check if parser completed without error
+        [[nodiscard]] bool ok() const noexcept {
+            return errors.empty();
+        }
+    };
+}
