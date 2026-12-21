@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <cstdint>
@@ -8,80 +7,50 @@
 #include "niyu/lexer/token_type.hpp"
 
 namespace niyu {
+    // Source location of token in input program
+    // Line and column are 1- based
+    struct SourceLocation {
+        std::uint32_t line=1,column=1;
 
-//  =========================================================================================================
-/*  ---------------------------         Source Location           -------------------------------------------
-    Represents the position of a token in the source file.
-    Line and column numbers are 1-based.
-*/
-//  =========================================================================================================
+        // Check whether two source are identical
+        friend bool operator == (const SourceLocation&, const SourceLocation&) =default;
+    };
 
-struct SourceLocation {
-    std::uint32_t line = 1;
-    std::uint32_t column = 1;
+    
+    // Represent a single lexial token by lexeme
+    struct Token {
+        TokenType type = TokenType::EndOfFile;      // Category of token
 
-    // Allows direct comparison of two source locations.
-    friend bool operator==(const SourceLocation&, const SourceLocation&) = default;
-};
+        // Exact text of token as it appear in source code
+        std::string lexeme;
 
+        // Location of first charecter of this token
+        SourceLocation location;
 
-// ============================================================
-// TOKEN STRUCTURE
-// ============================================================
-// Represents an individual lexical token produced by the lexer.
-//
-// Each token contains:
-//   - type:     Category of the token.
-//   - lexeme:   Exact source text represented by the token.
-//   - location: Starting position of the token in the source.
-//
-// String and character literal lexemes retain their original
-// source spelling, including quotation marks.
+        // Create token with default value
+        Token() = default;
 
-struct Token {
-    // Token category; defaults to EndOfFile.
-    TokenType type = TokenType::EndOfFile;
+        // Construct token
+        Token(TokenType t, std::string text, SourceLocation loc) : type(t), lexeme(std::move(text)), location(loc) {}
 
-    // Exact source text of the token.
-    std::string lexeme;
+        // Return true if token type matches specified token type
+        bool is(TokenType t) const noexcept {
+            return type == t;
+        }
 
-    // Starting position of the token in the source file.
-    SourceLocation location;
+        // Check is EOF or Error
+        bool is_eof() const noexcept {
+            return type == TokenType::EndOfFile;
+        }
 
+        bool is_error() const noexcept {
+            return type == TokenType::Error;
+        }
 
-    // Default constructor.
-    Token() = default;
+        // Return human readable representation of token
+        std::string to_string() const;
 
-    // Constructs a token from its category, source text and location.
-    // std::move avoids an unnecessary string copy.
-    Token(TokenType t, std::string text, SourceLocation loc)
-        : type(t), lexeme(std::move(text)), location(loc) {}
-
-
-    // TOKEN CHECKS
-
-    // Checks whether the token matches the specified category.
-    bool is(TokenType t) const noexcept {
-        return type == t;
-    }
-
-    // Checks whether the token represents the end of input.
-    bool is_eof() const noexcept {
-        return type == TokenType::EndOfFile;
-    }
-
-    // Checks whether the token represents a lexical error.
-    bool is_error() const noexcept {
-        return type == TokenType::Error;
-    }
-
-
-    // DEBUG REPRESENTATION
-    std::string to_string() const;
-
-
-    // Allows direct comparison of two tokens
-    friend bool operator==(const Token&, const Token&) = default;
-};
-
+        // Check whether two token have identical type,lexeme,location
+        friend bool operator==(const Token&, const Token&) = default;
+    };
 }
