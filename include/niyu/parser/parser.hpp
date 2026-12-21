@@ -2,8 +2,8 @@
 
 #include <cstddef>
 #include <span>
-#include <vector>
 #include <string_view>
+#include <vector>
 
 #include "niyu/ast/program.hpp"
 #include "niyu/lexer/token.hpp"
@@ -11,15 +11,15 @@
 #include "niyu/parser/parser_result.hpp"
 
 namespace niyu {
-    // Parses a sequence of tokens and construct an AST
+
     class Parser {
         public:
-            // Token must outlive parser and end with EOF
-            explicit Parser(std::span<const Token> token);
-
+            // Parses a sequence of tokens and construct an AST
+            explicit Parser(std::span<const Token> tokens);
+            
             // Parse token sequence and return AST with along with error
             [[nodiscard]] ParserResult parse();
-        
+
         private:
             // Internal exception to abort current parsing operation
             struct ParseAbort {};
@@ -42,13 +42,17 @@ namespace niyu {
             ast::StmtPtr parseDeclaration();
             ast::StmtPtr parseVariableDeclaration();
             ast::StmtPtr parseFunctionDeclaration();
+            bool matchType();  // consumes a type keyword or identifier
 
             // Statements (parser_statement.cpp)
             ast::StmtPtr parseStatement();
             ast::StmtPtr parseBlock();
             ast::StmtPtr parseIfStatement();
             ast::StmtPtr parseWhileStatement();
+            ast::StmtPtr parseForStatement();
             ast::StmtPtr parseReturnStatement();
+            ast::StmtPtr parseBreakStatement();
+            ast::StmtPtr parseContinueStatement();
             ast::StmtPtr parseExpressionStatement();
 
             // Expressions, Pratt parsing (parser_expression.cpp)
@@ -56,10 +60,14 @@ namespace niyu {
             ast::ExprPtr parsePrefix();
             ast::ExprPtr parseInfix(ast::ExprPtr left, const Token& op);
             ast::ExprPtr parseCall(ast::ExprPtr callee);
+            ast::ExprPtr parseIndex(ast::ExprPtr object);
+            ast::ExprPtr parseMember(ast::ExprPtr object);
             ast::ExprPtr parseGrouping();
+            ast::ExprPtr parseArrayLiteral();
 
             std::span<const Token> tokens_;
             std::size_t current_ = 0;
             std::vector<ParserError> errors_;
     };
-}
+
+} 
