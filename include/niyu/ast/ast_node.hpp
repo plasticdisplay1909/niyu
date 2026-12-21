@@ -4,13 +4,14 @@
 #include <memory>
 #include <string_view>
 
-#include "niyu/lexer/token.hpp"  // niyu::SourceLocation
+#include "niyu/lexer/token.hpp"
 
 namespace niyu::ast {
 
+// Forward declaration of the visitor interface.
 class Visitor;
 
-// Expressions
+// Forward declarations of expression node types.
 class Expr;
 class LiteralExpr;
 class IdentifierExpr;
@@ -22,7 +23,7 @@ class IndexExpr;
 class MemberExpr;
 class ArrayLiteralExpr;
 
-// Statements
+// Forward declarations of statement node types.
 class Stmt;
 class ExprStmt;
 class BlockStmt;
@@ -33,19 +34,21 @@ class ReturnStmt;
 class BreakStmt;
 class ContinueStmt;
 
-// Declarations (a Decl is a Stmt, so it may appear in blocks and for-initialisers)
+// Forward declarations of declaration node types.
 class Decl;
 class VarDecl;
 class FunctionDecl;
 
+// Forward declaration of the root AST node.
 class Program;
 
-/// Owning handles. Children are immutable once constructed.
+/// Owning handles for AST nodes.
+/// Children are immutable once constructed.
 using ExprPtr = std::unique_ptr<const Expr>;
 using StmtPtr = std::unique_ptr<const Stmt>;
 using DeclPtr = std::unique_ptr<const Decl>;
 
-/// Discriminator for every concrete AST node.
+/// Identifies the concrete type of an AST node.
 enum class NodeKind : std::uint8_t {
     Literal,
     Identifier,
@@ -69,6 +72,7 @@ enum class NodeKind : std::uint8_t {
     Program,
 };
 
+/// Returns the textual representation of an AST node kind.
 [[nodiscard]] constexpr std::string_view to_string(NodeKind kind) noexcept {
     switch (kind) {
         case NodeKind::Literal:      return "Literal";
@@ -92,35 +96,52 @@ enum class NodeKind : std::uint8_t {
         case NodeKind::FunctionDecl: return "FunctionDecl";
         case NodeKind::Program:      return "Program";
     }
+
+    // Fallback for an unrecognized node kind.
     return "Unknown";
 }
 
-/// Root of the AST hierarchy.
+/// Abstract base class for all AST nodes.
 ///
-/// Nodes are immutable, non-copyable and non-movable; ownership is expressed
-/// through std::unique_ptr<const T>. Every node records the SourceLocation of
-/// its first token.
+/// Nodes are non-copyable and non-movable.
+/// Each node stores its type and source location.
 class Node {
 public:
+    // Prevent copying to preserve unique ownership.
     Node(const Node&) = delete;
     Node& operator=(const Node&) = delete;
+
+    // Prevent moving to maintain stable node identity.
     Node(Node&&) = delete;
     Node& operator=(Node&&) = delete;
+
+    // Ensure correct destruction through base-class pointers.
     virtual ~Node() = default;
 
-    [[nodiscard]] NodeKind kind() const noexcept { return kind_; }
-    [[nodiscard]] const SourceLocation& location() const noexcept { return location_; }
+    // Returns the concrete type of this AST node.
+    [[nodiscard]] NodeKind kind() const noexcept {
+        return kind_;
+    }
 
-    /// Double-dispatches to the matching Visitor::visit overload.
+    // Returns the source location where this node begins.
+    [[nodiscard]] const SourceLocation& location() const noexcept {
+        return location_;
+    }
+
+    // Accepts a visitor and dispatches to the matching visit operation.
     virtual void accept(Visitor& visitor) const = 0;
 
 protected:
+    // Constructs an AST node with its type and source location.
     Node(NodeKind kind, SourceLocation location) noexcept
         : kind_(kind), location_(location) {}
 
 private:
+    // Identifies the concrete AST node type.
     NodeKind kind_;
+
+    // Stores the source position of the node's first token.
     SourceLocation location_;
 };
 
-}  // namespace niyu::ast
+}
